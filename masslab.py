@@ -205,5 +205,34 @@ def main():
     print(json.dumps(result,ensure_ascii=False,allow_nan=False))
 
 
+# Cross-holder global coupling training is implemented in holders.py
+# (with the shard kernels in native.cpp).  Expose its main entry points
+# lazily so ``from masslab import HolderCluster`` keeps working and importing
+# masslab alone never pays for the multiprocessing/holders stack.
+_HOLDER_EXPORTS = {
+    "HolderCluster": "holders",
+    "LocalHolder": "holders",
+    "ProcessHolder": "holders",
+    "solve_global": "holders",
+    "cross_holder_train": "holders",
+    "acceptance_row": "holders",
+    "NotReadyError": "holders",
+    "CouplingError": "holders",
+    "ACCEPTANCE_SIZES": "holders",
+    "ACCEPTANCE_TIME_LIMIT_MS": "holders",
+    "ACCEPTANCE_ERROR_LIMIT": "holders",
+    "CrossHolderCluster": "distributed",
+}
+
+
+def __getattr__(name):
+    module_name = _HOLDER_EXPORTS.get(name)
+    if module_name is None:
+        raise AttributeError("module %r has no attribute %r" % (__name__, name))
+    import importlib
+    module = importlib.import_module(module_name)
+    return getattr(module, name)
+
+
 if __name__=="__main__":
     main()
